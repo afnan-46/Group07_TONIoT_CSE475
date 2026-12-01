@@ -28,23 +28,28 @@ Ngo et al. (2025) reported that a feature-similarity graph beats real network li
 ```
 Group7_UNSWNB15_CSE475/
 ├── README.md
-├── report/
-│   ├── task1/Group07_TONIoT_task1_report.pdf        # EDA, research gap, research question
-│   └── task2/Group07_TONIoT_task2_report.pdf        # Baselines, graph construction, GNN explained, first results
 ├── code/
-│   ├── task1/Group07_TONIoT_task1_eda.ipynb         # EDA (A–H) + graph, leakage, label and split checks
-│   └── task2/
-│       ├── Group07_TONIoT_task2_baselines.ipynb       # 6 ML baselines, two protocols, full metrics
-│       └── Group07_TONIoT_task2_proposed_model.ipynb  # Graph construction + GNN + explanation + first results
+│   ├── task1/Group07_TONIoT_task1_eda.ipynb                     # EDA (A–H) + graph, leakage, label and split checks
+│   ├── task2/
+│   │   ├── Group07_TONIoT_task2_baselines.ipynb                   # 6 ML baselines, two protocols, full metrics
+│   │   └── Group07_TONIoT_task2_proposed_model.ipynb              # First GNN: graph construction, model, first results
+│   └── task3/
+│       ├── Group07_TONIoT_task3_improvement_ablation.ipynb        # Ablation, Protocol B, 5-fold CV, McNemar, final model
+│       └── Group07_TONIoT_task3_explainability.ipynb              # SHAP + LIME, one correct and one wrong prediction
+├── report/
+│   ├── task1/Group07_TONIoT_task1_report.pdf
+│   ├── task2/Group07_TONIoT_task2_report.pdf
+│   ├── task3/Group07_TONIoT_task3_report.pdf                    # Final report
+│   └── presentation/Group07_TONIoT_final_presentation.pptx      # Final demonstration slides
 ├── related_work/
-│   ├── Group07_TONIoT_related_work_table.pdf         # Five-paper comparison table
-│   └── papers/                                        # The five paper PDFs (links in papers/README.md)
+│   ├── Group07_TONIoT_related_work_table.pdf                     # Five-paper comparison + 22 references
+│   └── papers/README.md                                          # Links to the five reviewed papers
 └── models/
-    ├── Group07_TONIoT_best.pth                        # Host-graph GNN checkpoint, Protocol M (< 1 MB)
-    └── label_map.json                                 # Class index → class name
+    ├── Group07_TONIoT_best.pth                                   # Final FlowGNN checkpoint (Protocol M)
+    └── label_map.json                                            # Class index → class name
 ```
 
-The repository keeps its original name; the dataset was changed from UNSW-NB15 to TON_IoT with faculty approval (see below), so all files are named `Group07_TONIoT_…`.
+The repository keeps its original name; the dataset was changed from UNSW-NB15 to TON_IoT with faculty approval, so all files are named `Group07_TONIoT_…`.
 
 ---
 
@@ -57,21 +62,21 @@ The repository keeps its original name; the dataset was changed from UNSW-NB15 t
 
 ### Why we changed dataset
 
-Our first choice, UNSW-NB15, had a majority-to-minority ratio of 11,322 : 1 (Normal 600,079 vs Worms 53). On our faculty's advice we moved to TON_IoT, which the course brief lists for Track 1, keeps the source and destination IP columns needed for a host graph, and is far less imbalanced. The faculty approved the change on 17 October 2026. The earlier work is kept in `archive/unsw-nb15/`.
+Our first choice, UNSW-NB15, had a majority-to-minority ratio of 11,322 : 1 (Normal 600,079 vs Worms 53). On our faculty's advice we moved to TON_IoT, which the course brief lists for Track 1, keeps the source and destination IP columns needed for a host graph, and is far less imbalanced. The faculty approved the change on 17 October 2026.
 
 ---
 
 ## How to run
 
-The notebook is written for Kaggle and runs on **CPU only**.
+All notebooks are written for Kaggle and run on **CPU only** (Accelerator: None).
 
-1. On Kaggle: **File → Import Notebook**, upload `code/task1/Group07_TONIoT_task1_eda.ipynb`.
-2. **+ Add Input → Datasets**, add a dataset containing `train_test_network.csv` (or upload the file from the official source as your own dataset).
-3. **Run All**. Run the Task 2 notebooks the same way; both print a split fingerprint, which must match.
+1. On Kaggle: **Create → New Notebook → File → Import Notebook**, and upload a notebook from `code/`.
+2. **+ Add Input → Datasets**, and add a dataset containing `train_test_network.csv` (for example `ton-iot-network-intrusion-detection`).
+3. **Save Version → Save & Run All**.
 
-The Task 1 and baselines notebooks find the file by its columns. The proposed-model notebook sets `DATA_PATH` in its load cell; edit it if your dataset path differs. Outputs go to `figures/`, `tables/` and `findings.json`.
+Every notebook finds the file by its columns and prints the split fingerprint **`70dd7b8009`**; the same splits are used in Tasks 2 and 3. Run times on Kaggle CPU: Task 1 ≈ 10 min, each Task 2 notebook ≈ 10 min, Task 3 ablation ≈ 1 h, Task 3 explainability ≈ 30 min. The ablation notebook saves the final model to `models/`.
 
-Packages: pandas, numpy, matplotlib, seaborn, scikit-learn, plotly (all preinstalled on Kaggle); `umap-learn` optional.
+Packages: pandas, numpy, matplotlib, seaborn, scikit-learn, xgboost, torch, shap, lime (lime is installed automatically if missing).
 
 ---
 
@@ -88,6 +93,8 @@ Packages: pandas, numpy, matplotlib, seaborn, scikit-learn, plotly (all preinsta
 
 ## Related work
 
+Five core papers (full review with 22 references in `related_work/`):
+
 | Paper | Role in our review |
 |---|---|
 | E-GraphSAGE (Lo et al., 2022) | Method blueprint; comparison target (ToN-IoT multiclass weighted F1 0.87) |
@@ -100,19 +107,43 @@ Full review: `related_work/Group07_TONIoT_related_work_table.pdf`.
 
 ---
 
-## Task 2 — first results
+## Results
 
-Same split in both notebooks (fingerprint `70dd7b8009`). Test macro-F1:
+### Final model: FlowGNN (Task 3)
 
-| Model | Protocol M (10 classes) | Protocol B (binary, unseen source hosts) |
+Neighbourhood means over the real host graph (1 and 2 hops, source and destination) and a top-K similarity graph are computed once; each of the seven input views has its own encoder (Linear → ReLU → LayerNorm, 128 units); context dropout hides a graph view for 30% of flows in training; an MLP head classifies the flow. Final configuration T4: host + similarity graph, 2 hops, hidden 128, no class weights.
+
+| Model | Protocol M macro-F1 | Protocol M weighted F1 | Protocol B macro-F1 (unseen hosts) |
+|---|---|---|---|
+| XGBoost (best baseline) | 0.9509 | 0.9794 | 0.9872 |
+| Task 2 GNN (first model) | 0.6262 | 0.6708 | 0.4122 |
+| **FlowGNN (final, T4)** | **0.9806** | **0.9932** | **0.9964** |
+| E-GraphSAGE (Lo et al., 2022), ToN-IoT random 70/30 | — | 0.87 | — |
+
+### Ablation (Protocol M, test macro-F1)
+
+| Step | Change | Test macro-F1 |
 |---|---|---|
-| XGBoost (best baseline) | **0.9509** | **0.9872** |
-| Random Forest | 0.9501 | 0.8791 |
-| MLP | 0.9357 | 0.8731 |
-| No-graph control (our network, 0 GNN layers) | 0.8841 | 0.9886 |
-| Host-graph GNN (ours, 2 EdgeSAGE layers) | 0.6262 | 0.4122 |
+| G0 | Same network, no graph | 0.9238 |
+| G1 | + real host graph, 1 hop | 0.9785 |
+| G4 | Similarity graph instead of host graph | 0.9300 |
+| G5 | Host + similarity graph | 0.9786 |
+| T4 | + hidden 128, no class weights (final) | 0.9806 |
 
-In this first run the host graph does **not** help: several attack types are sent from the same few hosts, so host context blurs them (DDoS and password recall collapse), and the GNN stopped early at epoch 13. Task 3 tests longer training, a gated host/flow model and the top-K similarity graph. Full analysis: `report/task2/`.
+The real host graph is the source of the gain (+0.055 over no graph) and beats the similarity graph on both protocols (0.978 vs 0.930; 0.999 vs 0.988 on unseen hosts), so the research question is answered: real topology helps, also on machines never seen in training.
+
+### Cross-validation and significance
+
+| | XGBoost | FlowGNN |
+|---|---|---|
+| 5-fold CV, Protocol M (macro-F1) | 0.9525 ± 0.0014 | 0.9826 ± 0.0018 |
+| 5-fold CV, Protocol B (macro-F1) | 0.8119 ± 0.2217 | 0.8216 ± 0.2182 |
+
+McNemar's test, FlowGNN vs XGBoost: Protocol M χ² = 288.0, p = 1.4 × 10⁻⁶⁴; Protocol B χ² = 117.8, p = 1.9 × 10⁻²⁷ (both significant, α = 0.05).
+
+### Explainability
+
+SHAP attributes 63% of decisions to graph context and 37% to the flow's own features. The most confident error (a scanning flow predicted as XSS) is driven 79% by the source host's profile, which also sends XSS traffic. LIME agrees on that driver. Full analysis: `report/task3/`.
 
 ---
 
@@ -122,4 +153,4 @@ In this first run the host graph does **not** help: several attack types are sen
 |---|---|---|
 | Task 1 | EDA, five-paper review, research gap, research question | ✅ Complete |
 | Task 2 | Baselines, host-graph construction, GNN model + explanation, first results | ✅ Complete |
-| Task 3 | Ablation, 5-fold CV, significance test, SHAP + LIME | ⏳ Upcoming |
+| Task 3 | Improvement and ablation, 5-fold CV, McNemar test, SHAP + LIME, final report | ✅ Complete |
