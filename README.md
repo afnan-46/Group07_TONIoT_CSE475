@@ -6,7 +6,6 @@
 | Member | Student ID |
 |---|---|
 | Mohammed Afnan Ahmad Bhuiyan | 2024-1-60-228 |
-| Md. Jakaria Masud | 2023-3-60-386 |
 | Tawhid Hossain Tomal | 2023-1-60-197 |
 | Naima Islam | 2022-3-60-215 |
 
