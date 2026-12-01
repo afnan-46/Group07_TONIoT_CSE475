@@ -45,7 +45,8 @@ Group7_UNSWNB15_CSE475/
 │   ├── Group07_TONIoT_related_work_table.pdf                     # Five-paper comparison + 22 references
 │   └── papers/README.md                                          # Links to the five reviewed papers
 └── models/
-    ├── Group07_TONIoT_best.pth                                   # Final FlowGNN checkpoint (Protocol M)
+    ├── Group07_TONIoT_best.pth                                   # Final FlowGNN checkpoint (Protocol M): weights, config, input slices
+    ├── Group07_TONIoT_preprocessor_M.pkl                         # Fitted preprocessing pipeline (training rows only)
     └── label_map.json                                            # Class index → class name
 ```
 
